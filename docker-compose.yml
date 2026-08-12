@@ -1,0 +1,39 @@
+# Kagi MCP server as a docker compose managed service.
+#
+# Builds the image from the local Dockerfile and exposes the HTTP endpoint
+# (streamable HTTP transport, multi-tenant: each request supplies its own
+# Kagi API key via the `Authorization: Bearer <key>` header).
+#
+# TO CHECK FOR UPDATES AND REBUILD:
+#   1. Compare the kagimcp version pinned in ./Dockerfile against the latest
+#      published release, e.g.:
+#          uv pip install --dry-run --upgrade kagimcp
+#          # or:  curl -s https://pypi.org/pypi/kagimcp/json | jq -r .info.version
+#   2. If a newer version exists, bump the `kagimcp==<version>` pin in
+#      ./Dockerfile (see "To bump the version in production" in the README).
+#   3. Rebuild and restart the service, picking up the new pin:
+#          docker compose up -d --build
+#   4. Verify:
+#          curl -s http://localhost:8000/healthz   # expect: ok
+
+services:
+  kagimcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: kagimcp-hosted
+    container_name: kagimcp
+    restart: unless-stopped
+    ports:
+      # host:container  -- override the host port with e.g. "8080:8000" if 8000 is taken
+      - "8000:8000"
+    environment:
+      # The container respects $PORT for the bind port; keep in sync with the
+      # EXPOSE / run command in the Dockerfile unless you change it below.
+      PORT: "8000"
+      # Optional server-side defaults (HTTP mode normally takes the key per request):
+      # KAGI_API_KEY: your-kagi-api-key
+      # FASTMCP_LOG_LEVEL: ERROR
+      # KAGI_SEARCH_TIMEOUT: 10
+      # KAGI_EXTRACT_TIMEOUT: 30
+      # KAGI_MAX_RETRIES: 2
